@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Kantor Virtual Layanan Operasional Kementerian Agama - Sistem Asisten Kerja Berbasis AI untuk Operator Layanan Operasional" />
+  <title>Kantor Virtual Layanan Operasional — Kementerian Agama</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="tailwind.config.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen flex flex-col selection:bg-zamrud-900 selection:text-krem-200">
+
+  <!-- Toast Notification Container (Pengganti alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal Pengaturan API Key Opsional (Untuk Penggunaan Mandiri di GitHub Pages) -->
+  <div id="api-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white border-2 border-krem-400 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-krem-200 pb-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-zamrud-900 text-krem-200 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-zamrud-900 text-base">Konfigurasi Koneksi AI</h3>
+            <p class="text-xs text-slate-500">Opsional saat diunggah ke GitHub Pages</p>
+          </div>
+        </div>
+        <button id="close-api-modal" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Tutup">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 leading-relaxed mb-3">
+        Pada pratinjau terintegrasi, kunci dapat disediakan otomatis. Jika menjalankan file ini sendiri atau melalui <strong>GitHub Pages</strong>, buat API Key di
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="font-semibold text-zamrud-800 underline">Google AI Studio</a>,
+        lalu masukkannya di bawah ini. Kunci disimpan di penyimpanan lokal browser ini; hindari memasukkannya di perangkat bersama.
+      </p>
+
+      <label for="custom-api-key" class="block text-xs font-semibold text-zamrud-900 mb-1.5">Gemini API Key (wajib untuk penggunaan mandiri)</label>
+      <input
+        type="password"
+        id="custom-api-key"
+        placeholder="Tempel Gemini API Key Anda..."
+        class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-krem-300 bg-krem-50 focus:outline-none focus:ring-2 focus:ring-zamrud-700 mb-4 font-mono"
+      />
+
+      <div class="flex items-center justify-end gap-2">
+        <button id="reset-api-key" class="px-3.5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+          Reset Default
+        </button>
+        <button id="save-api-key" class="px-4 py-2.5 text-xs font-semibold bg-zamrud-900 text-krem-200 hover:bg-zamrud-800 rounded-xl shadow transition">
+          Simpan Pengaturan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- BAGIAN 1: HEADER INSTITUSIONAL & BANNER MEJA PIMPINAN KERJA           -->
+  <!-- ===================================================================== -->
+  <header class="islamic-pattern text-white border-b-4 border-krem-400 shadow-xl">
+    <!-- Top Bar Identitas Instansi -->
+    <div class="border-b border-zamrud-800/80 bg-zamrud-950/40">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-krem-200 font-medium">
+          <span class="inline-flex items-center justify-center w-2 h-2 rounded-full bg-emerald-400 animate-status"></span>
+          <span>KEMENTERIAN AGAMA REPUBLIK INDONESIA • RUANG KERJA DIGITAL</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="live-clock" class="text-krem-100/90 font-mono text-[11px] bg-zamrud-950/70 px-2.5 py-1 rounded-lg border border-zamrud-700">
+            Memuat waktu...
+          </span>
+          <button
+            id="legacy-open-api-modal"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zamrud-800/80 hover:bg-zamrud-700 text-krem-200 border border-krem-400/40 transition text-[11px] font-medium"
+            title="Pengaturan Koneksi AI untuk GitHub Pages"
+          >
+            <svg class="w-3.5 h-3.5 text-krem-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span class="hidden sm:inline">Koneksi AI</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner Utama: Meja Pimpinan Kerja -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7">
+      <div class="bg-gradient-to-r from-zamrud-950/90 via-zamrud-900/95 to-zamrud-950/90 border-2 border-krem-400/80 rounded-2xl p-5 sm:p-6 shadow-2xl">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <!-- Identitas Meja Pimpinan -->
+          <div class="flex items-start sm:items-center gap-4">
+            <!-- Emblem / Ikon Resmi SVG -->
+            <div class="shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-krem-200 to-krem-400 text-zamrud-950 flex items-center justify-center shadow-lg border-2 border-white/40">
+              <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L14.8 7.5L21 8.4L16.5 12.8L17.6 19L12 16L6.4 19L7.5 12.8L3 8.4L9.2 7.5L12 2Z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10" />
+              </svg>
+            </div>
+
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-krem-200 text-zamrud-950 text-[11px] font-bold uppercase tracking-wider mb-1.5 shadow-sm">
+                <span>Pemegang Kendali Instruksi & Verifikator</span>
+              </div>
+              <h1 class="text-xl sm:text-2xl lg:text-[26px] font-extrabold text-white tracking-tight leading-snug">
+                Meja Pimpinan Kerja: <span class="text-krem-200">Operator Layanan Operasional</span>
+              </h1>
+              <p class="text-xs sm:text-sm text-krem-100/85 mt-1 max-w-2xl">
+                Kantor Virtual Layanan Operasional Kementerian Agama — Kendalikan 5 Staf AI terstruktur sesuai tugas dan fungsi masing-masing untuk mempercepat penyelesaian administrasi perkantoran.
+              </p>
+            </div>
+          </div>
+
+          <!-- Ringkasan Kendali Pimpinan -->
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0 bg-zamrud-950/70 p-3 rounded-xl border border-krem-400/30">
+            <div class="text-center px-2">
+              <div class="text-[11px] text-krem-200/80 uppercase font-semibold">Unit Staf</div>
+              <div class="text-lg sm:text-xl font-extrabold text-krem-200 mt-0.5">5 Meja</div>
+            </div>
+            <div class="text-center px-2 border-x border-zamrud-800">
+              <div class="text-[11px] text-krem-200/80 uppercase font-semibold">Meja Aktif</div>
+              <div id="header-active-desk" class="text-lg sm:text-xl font-extrabold text-emerald-300 mt-0.5">Meja 01</div>
+            </div>
+            <div class="text-center px-2">
+              <div class="text-[11px] text-krem-200/80 uppercase font-semibold">Disposisi</div>
+              <div id="header-history-count" class="text-lg sm:text-xl font-extrabold text-krem-200 mt-0.5">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alur Hierarki Kerja Singkat -->
+        <div class="mt-4 pt-3.5 border-t border-zamrud-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-krem-100/90">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-semibold text-krem-300">Alur Kerja Ruangan:</span>
+            <span class="bg-zamrud-800/90 px-2.5 py-1 rounded-lg border border-zamrud-700">1. Pimpinan Pilih Meja Staf</span>
+            <span class="text-krem-400">➔</span>
+            <span class="bg-zamrud-800/90 px-2.5 py-1 rounded-lg border border-zamrud-700">2. Beri Perintah & Data Mentah</span>
+            <span class="text-krem-400">➔</span>
+            <span class="bg-zamrud-800/90 px-2.5 py-1 rounded-lg border border-zamrud-700">3. Staf AI Susun Draf</span>
+            <span class="text-krem-400">➔</span>
+            <span class="bg-zamrud-800/90 px-2.5 py-1 rounded-lg border border-zamrud-700">4. Pimpinan Periksa & Unduh (.DOC/.TXT)</span>
+          </div>
+          <span class="text-[11px] text-krem-300/80 font-mono">Versi 1.0 • Siap GitHub Pages</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- KONTEN UTAMA RUANG KANTOR VIRTUAL                                     -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-7">
+
+    <section class="virtual-office" aria-labelledby="virtual-office-title">
+      <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div>
+          <div class="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-krem-300">
+            <span class="h-2 w-2 rounded-full bg-emerald-300 animate-status"></span>
+            Simulasi ruang kerja 3D
+          </div>
+          <h2 id="virtual-office-title" class="font-display text-lg font-extrabold text-white sm:text-xl">Kantor Virtual Anda</h2>
+          <p id="office-activity-text" class="mt-1 text-xs text-emerald-100/70">Staf sedang beristirahat di taman atau bermain tenis meja. Pilih karyawan untuk memberi instruksi.</p>
+        </div>
+        <div class="flex items-center gap-2 self-start rounded-xl border border-krem-400/30 bg-black/15 px-3 py-2 text-[10px] font-medium text-krem-100/80 sm:self-auto">
+          <span class="h-2 w-2 rounded-full bg-emerald-300"></span>
+          5 staf virtual siap bertugas
+        </div>
+      </div>
+      <div class="office-scene" role="group" aria-label="Kantor 3D. Seret untuk memutar kamera, klik karakter untuk memilih staf.">
+        <canvas id="office-3d-canvas" class="office-3d-canvas" aria-label="Visual 3D kantor virtual dengan lima karakter staf AI dan meja kerja interaktif."></canvas>
+        <div id="office-scene-status" class="office-scene-status" role="status" aria-live="polite" hidden></div>
+        <div class="office-scene-tools">
+          <div class="office-staff-picker" role="group" aria-label="Pilih karyawan">
+            <button type="button" data-desk-id="meja-01" aria-pressed="true"><span>01</span><b>Naskah</b></button>
+            <button type="button" data-desk-id="meja-02" aria-pressed="false"><span>02</span><b>Wakaf</b></button>
+            <button type="button" data-desk-id="meja-03" aria-pressed="false"><span>03</span><b>Arsip</b></button>
+            <button type="button" data-desk-id="meja-04" aria-pressed="false"><span>04</span><b>Publikasi</b></button>
+            <button type="button" data-desk-id="meja-05" aria-pressed="false"><span>05</span><b>Otomasi</b></button>
+          </div>
+          <button type="button" id="open-api-modal" class="office-api-button" title="Pengaturan Koneksi AI">
+            <span aria-hidden="true">⚙</span>
+            <span>Koneksi AI</span>
+          </button>
+        </div>
+        <div class="office-scene-caption" aria-hidden="true">Seret untuk memutar • Klik karyawan untuk memilih • Scroll untuk zoom</div>
+      </div>
+      <section id="office-taskboard" class="office-taskboard" aria-labelledby="office-board-name" aria-live="polite" hidden>
+        <div class="office-board-identity">
+          <div class="office-board-avatar" aria-hidden="true">✦</div>
+          <div>
+            <p id="office-board-eyebrow" class="office-board-eyebrow">Meja 01 • Siap</p>
+            <h3 id="office-board-name" class="office-board-name">Staf AI</h3>
+            <p id="office-board-role" class="office-board-role"></p>
+          </div>
+          <button type="button" id="office-board-close" class="office-board-close" aria-label="Tutup papan tugas">✕</button>
+        </div>
+        <div class="office-board-task">
+          <div class="office-board-task-heading">
+            <span class="office-board-task-label">Papan tugas</span>
+            <span id="office-board-status" class="office-board-status">Siap menerima tugas</span>
+          </div>
+          <div id="office-board-instruction" class="office-board-instruction">Belum ada instruksi. Sampaikan disposisi melalui panel instruksi.</div>
+          <button type="button" id="office-board-action" class="office-board-action">Tulis instruksi untuk staf →</button>
+        </div>
+      </section>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- BAGIAN 2: DENAH 5 MEJA KARYAWAN AI INTERAKTIF                       -->
+    <!-- =================================================================== -->
+    <section id="legacy-staff-directory" aria-labelledby="heading-denah">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zamrud-800 mb-1">
+            <svg class="w-4 h-4 text-zamrud-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+            </svg>
+            <span>Denah Tata Ruang Staf Operasional</span>
+          </div>
+          <h2 id="heading-denah" class="text-lg sm:text-xl font-extrabold text-zamrud-950">
+            Pilih Meja Karyawan AI Penerima Disposisi
+          </h2>
+        </div>
+        <p class="text-xs text-slate-600">
+          Klik salah satu meja kerja di bawah untuk mengarahkan instruksi Pimpinan sesuai tupoksi staf.
+        </p>
+      </div>
+
+      <!-- Grid 5 Meja Kerja -->
+      <div id="desk-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <!-- Kartu Meja 01 s.d. 05 dirender melalui JavaScript -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- BAGIAN 3 & 4: LEMBAR INSTRUKSI PIMPINAN & MEJA HASIL KERJA          -->
+    <!-- =================================================================== -->
+    <section id="legacy-work-panels" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- KOLOM KIRI (5/12): PANEL LEMBAR INSTRUKSI PIMPINAN -->
+      <div id="work-instruction-panel" class="lg:col-span-5 bg-white rounded-2xl border-2 border-krem-300 shadow-lg overflow-hidden">
+        <!-- Header Panel Instruksi -->
+        <div class="bg-zamrud-900 text-white px-5 py-4 border-b-2 border-krem-400">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-krem-200 text-zamrud-950 flex items-center justify-center font-bold shadow-sm">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                </svg>
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-base sm:text-lg leading-tight">Lembar Instruksi Pimpinan</h2>
+                <p class="text-[11px] text-krem-200">Disposisi Tugas kepada Karyawan AI</p>
+              </div>
+            </div>
+            <span id="legacy-instruction-desk-badge" class="px-2.5 py-1 rounded-lg bg-krem-200 text-zamrud-950 font-mono text-xs font-bold shrink-0">
+              MEJA 01
+            </span>
+          </div>
+        </div>
+
+        <div class="office-instruction-target">
+          <span>Instruksi untuk</span>
+          <strong id="instruction-desk-badge">MEJA 01</strong>
+          <span id="office-instruction-recipient">Staf Tata Naskah & Persuratan</span>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <!-- Info Staf Penerima Tugas -->
+          <div class="legacy-recipient-card bg-krem-100 border border-krem-300 rounded-xl p-3.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-zamrud-800 mb-0.5">Kepada Yth. Penerima Tugas:</div>
+            <div id="selected-staff-title" class="font-display font-bold text-sm text-zamrud-950">
+              Meja 01: Staf Tata Naskah & Persuratan
+            </div>
+            <p id="selected-staff-desc" class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Spesialis konsep surat dinas, undangan rapat, dan nota dinas sesuai Tata Naskah Dinas Kemenag.
+            </p>
+          </div>
+
+          <!-- Tombol Template Tugas Cepat -->
+          <div class="legacy-quick-templates">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-bold text-zamrud-950 uppercase tracking-wide flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-krem-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                </svg>
+                <span>Template Tugas Cepat</span>
+              </label>
+              <span class="text-[11px] text-slate-500">Klik untuk isi otomatis</span>
+            </div>
+            <div id="quick-templates-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <!-- Tombol template dirender dinamis sesuai staf yang dipilih -->
+            </div>
+          </div>
+
+          <!-- Kolom Perintah Utama -->
+          <div class="instruction-field">
+            <div class="instruction-field-heading flex items-center justify-between mb-1.5">
+              <label for="main-instruction" class="text-xs font-bold text-zamrud-950">
+                Perintah Utama Pimpinan <span class="text-red-600">*</span>
+              </label>
+              <button
+                type="button"
+                id="clear-inputs-btn"
+                class="text-[11px] font-medium text-slate-500 hover:text-zamrud-800 underline"
+              >
+                Bersihkan Form
+              </button>
+            </div>
+            <textarea
+              id="main-instruction"
+              rows="2"
+              placeholder="Tulis instruksi untuk karyawan terpilih…"
+              class="w-full rounded-xl border border-krem-300 bg-krem-50/70 focus:bg-white p-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-zamrud-700 focus:border-zamrud-700 transition leading-relaxed"
+            ></textarea>
+          </div>
+
+          <!-- Kolom Data Mentah Opsional -->
+          <div class="legacy-raw-data">
+            <label for="raw-data-input" class="block text-xs font-bold text-zamrud-950 mb-1.5">
+              Data Mentah / Lampiran Referensi <span class="font-normal text-slate-500">(Opsional)</span>
+            </label>
+            <textarea
+              id="raw-data-input"
+              rows="3"
+              placeholder="Tempelkan catatan rapat mentah, daftar nama peserta, nomor surat, data berkas wakaf, atau poin rincian yang perlu diolah staf..."
+              class="w-full rounded-xl border border-krem-300 bg-krem-50/70 focus:bg-white p-3.5 text-xs font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-zamrud-700 focus:border-zamrud-700 transition leading-relaxed"
+            ></textarea>
+          </div>
+
+          <!-- Tombol Kirim Instruksi ke Staf -->
+          <button
+            type="button"
+            id="send-instruction-btn"
+            class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-zamrud-900 via-zamrud-800 to-zamrud-900 hover:from-zamrud-800 hover:to-zamrud-700 text-krem-200 font-display font-bold text-sm shadow-lg hover:shadow-xl border border-krem-400/60 flex items-center justify-center gap-2.5 transition active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <svg id="send-icon" class="w-5 h-5 text-krem-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+            </svg>
+            <svg id="loading-spinner" class="w-5 h-5 text-krem-200 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span id="send-btn-text">Kirim Instruksi ke Staf</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN (7/12): PANEL MEJA HASIL KERJA & PEMERIKSAAN PIMPINAN -->
+      <div id="work-result-panel" class="lg:col-span-7 bg-white rounded-2xl border-2 border-krem-300 shadow-lg overflow-hidden flex flex-col">
+        <!-- Header Panel Hasil Kerja -->
+        <div class="work-result-header bg-krem-200/90 border-b-2 border-krem-400 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-zamrud-900 text-krem-200 flex items-center justify-center shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="font-display font-bold text-base sm:text-lg text-zamrud-950 leading-tight">
+                Meja Hasil Kerja & Pemeriksaan Pimpinan
+              </h2>
+              <p id="result-meta-subtitle" class="text-[11px] text-zamrud-900/80">
+                Menunggu pengiriman instruksi dari Meja Pimpinan Kerja
+              </p>
+            </div>
+          </div>
+
+          <!-- Tombol Aksi Dokumen: Salin, Unduh .TXT, Unduh .DOC -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="copy-result-btn"
+              disabled
+              class="px-3 py-2 rounded-xl bg-white hover:bg-krem-50 text-zamrud-950 border border-zamrud-800/30 font-semibold text-xs inline-flex items-center gap-1.5 shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed"
+              title="Salin seluruh teks hasil kerja"
+            >
+              <svg class="w-4 h-4 text-zamrud-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+              </svg>
+              <span>Salin Hasil</span>
+            </button>
+
+            <button
+              type="button"
+              id="download-txt-btn"
+              disabled
+              class="px-3 py-2 rounded-xl bg-white hover:bg-krem-50 text-zamrud-950 border border-zamrud-800/30 font-semibold text-xs inline-flex items-center gap-1.5 shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed"
+              title="Unduh sebagai berkas teks (.txt)"
+            >
+              <svg class="w-4 h-4 text-zamrud-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m.75 12l3 3m0 0l3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+              </svg>
+              <span>Unduh .TXT</span>
+            </button>
+
+            <button
+              type="button"
+              id="download-doc-btn"
+              disabled
+              class="px-3.5 py-2 rounded-xl bg-zamrud-900 hover:bg-zamrud-800 text-krem-200 border border-krem-400 font-semibold text-xs inline-flex items-center gap-1.5 shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed"
+              title="Unduh sebagai dokumen Microsoft Word (.doc)"
+            >
+              <svg class="w-4 h-4 text-krem-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+              </svg>
+              <span>Unduh .DOC</span>
+            </button>
+            <button type="button" id="close-work-result" class="close-work-result" aria-label="Tutup hasil kerja">✕</button>
+          </div>
+        </div>
+
+        <!-- Bar Mode Pemeriksaan (Pratinjau Rapi vs Mode Koreksi/Edit Pimpinan) -->
+        <div id="editor-toolbar" class="hidden bg-krem-50 border-b border-krem-200 px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              id="mode-preview-btn"
+              class="px-3 py-1.5 rounded-lg font-semibold bg-zamrud-900 text-krem-200 transition"
+            >
+              Pratinjau Dokumen
+            </button>
+            <button
+              type="button"
+              id="mode-edit-btn"
+              class="px-3 py-1.5 rounded-lg font-semibold text-zamrud-900 hover:bg-krem-200 transition"
+            >
+              Mode Koreksi Pimpinan (Edit)
+            </button>
+          </div>
+          <span id="word-char-counter" class="text-[11px] font-mono text-slate-500">0 kata</span>
+        </div>
+
+        <!-- Area Konten Hasil Kerja -->
+        <div class="p-5 sm:p-6 flex-1 min-h-[430px] flex flex-col">
+          <!-- State Kosong (Awal) -->
+          <div id="result-empty-state" class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 border-2 border-dashed border-krem-300 rounded-2xl bg-krem-50/60">
+            <div class="w-16 h-16 rounded-2xl bg-krem-200 text-zamrud-900 flex items-center justify-center mb-4 shadow-inner">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-base text-zamrud-950 mb-1">
+              Meja Pemeriksaan Masih Kosong
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-600 max-w-md leading-relaxed">
+              Pilih meja staf di denah atas, klik salah satu <strong>Template Tugas Cepat</strong> atau ketik instruksi Anda pada <strong>Lembar Instruksi Pimpinan</strong>, lalu tekan <strong>Kirim Instruksi ke Staf</strong>.
+            </p>
+          </div>
+
+          <!-- State Loading (Staf Sedang Mengerjakan) -->
+          <div id="result-loading-state" class="hidden flex-1 flex flex-col items-center justify-center text-center py-12 px-4 rounded-2xl bg-zamrud-50/70 border border-zamrud-200">
+            <div class="w-14 h-14 rounded-2xl bg-zamrud-900 text-krem-200 flex items-center justify-center mb-4 shadow-lg">
+              <svg class="w-7 h-7 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+            </div>
+            <h3 id="loading-staff-label" class="font-display font-bold text-base text-zamrud-950 mb-1">
+              Staf Sedang Menyusun Draf Pekerjaan...
+            </h3>
+            <p class="text-xs text-slate-600 max-w-md">
+              Mohon tunggu sejenak, staf AI sedang menelaah instruksi Pimpinan dan menyusun hasil sesuai standar tata kerja Kementerian Agama.
+            </p>
+          </div>
+
+          <!-- State Hasil Dokumen (Pratinjau Terformat) -->
+          <div id="result-rendered-view" class="hidden doc-preview text-sm text-slate-800 bg-white rounded-xl"></div>
+
+          <!-- State Koreksi Pimpinan (Textarea Edit Langsung) -->
+          <textarea
+            id="result-raw-editor"
+            rows="16"
+            class="hidden w-full flex-1 rounded-xl border border-krem-300 bg-krem-50 p-4 font-mono text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-zamrud-700 leading-relaxed"
+            placeholder="Sunting hasil kerja staf di sini..."
+          ></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- BAGIAN 5: RIWAYAT DISPOSISI PIMPINAN (LOCALSTORAGE)                 -->
+    <!-- =================================================================== -->
+    <section id="legacy-history" aria-labelledby="heading-riwayat" class="bg-white rounded-2xl border-2 border-krem-300 shadow-lg overflow-hidden">
+      <div class="bg-zamrud-950 text-white px-5 py-4 border-b-2 border-krem-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-krem-200 text-zamrud-950 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+            </svg>
+          </div>
+          <div>
+            <h2 id="heading-riwayat" class="font-display font-bold text-base sm:text-lg leading-tight">
+              Buku Agenda & Riwayat Disposisi Pimpinan
+            </h2>
+            <p class="text-[11px] text-krem-200/85">
+              Tersimpan otomatis di penyimpanan lokal browser (localStorage) untuk dibuka kembali kapan saja
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select
+            id="history-filter-desk"
+            aria-label="Filter riwayat berdasarkan meja staf"
+            class="px-3 py-2 rounded-xl bg-zamrud-900 text-krem-100 border border-zamrud-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-krem-400"
+          >
+            <option value="ALL">Semua Meja Staf</option>
+            <option value="meja-01">Meja 01: Tata Naskah</option>
+            <option value="meja-02">Meja 02: Wakaf & SIWAK</option>
+            <option value="meja-03">Meja 03: Arsip & Pelaporan</option>
+            <option value="meja-04">Meja 04: Publikasi & Humas</option>
+            <option value="meja-05">Meja 05: Teknis & Otomasi</option>
+          </select>
+
+          <button
+            type="button"
+            id="clear-all-history-btn"
+            class="px-3 py-2 rounded-xl bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-700/60 text-xs font-semibold transition"
+          >
+            Hapus Semua Riwayat
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5">
+        <div id="history-empty-state" class="text-center py-8 px-4 bg-krem-50 rounded-xl border border-dashed border-krem-300">
+          <p class="text-xs sm:text-sm text-slate-600">
+            Belum ada riwayat disposisi tersimpan. Setiap hasil pekerjaan staf yang selesai diproses akan tercatat otomatis di sini.
+          </p>
+        </div>
+
+        <div id="history-list" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <!-- Item riwayat disposisi dirender lewat JavaScript -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER INSTITUSIONAL                                                  -->
+  <!-- ===================================================================== -->
+  <footer class="bg-zamrud-950 text-krem-200/80 border-t-2 border-krem-400/60 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <div class="text-center sm:text-left">
+        <span class="font-bold text-krem-200">Kantor Virtual Layanan Operasional — Kementerian Agama</span>
+        <span class="hidden sm:inline mx-2 text-zamrud-700">|</span>
+        <span class="block sm:inline text-krem-200/70">Struktur Kerja AI Terpadu untuk Operator Layanan Operasional</span>
+      </div>
+      <div class="text-[11px] font-mono text-krem-300/80 bg-zamrud-900/80 px-3 py-1.5 rounded-lg border border-zamrud-800">
+        HTML • CSS • JavaScript • Three.js
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIKA APLIKASI & INTEGRASI GEMINI API                                -->
+  <!-- ===================================================================== -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="office-3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
